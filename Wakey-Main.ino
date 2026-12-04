@@ -4,45 +4,54 @@ int distance;
 const int buzzPin = 7;
 const int trigPin = 11;
 const int echoPin = 9;
-int time = 1440;
+
+int timeLeft = 1440; 
+unsigned long previousMinuteMillis = 0;
+const unsigned long oneMinute = 60000UL;
 
 void setup() {
-
-  //This is output becuz the r3 sends the signal to the US sensor
-  pinMode(trigPin, OUTPUT);
-  //This is input because the r3 recieves data from the US sensor
-  pinMode(echoPin, INPUT);
+  pinMode(trigPin, OUTPUT); 
+  pinMode(echoPin, INPUT);  
   Serial.begin(115200);
 }
 
 void loop() {
-   digitalWrite(trigPin, LOW);
-   delayMicroseconds(2);
+  // Measure ultrasonic distance
+  digitalWrite(trigPin, LOW);
+  delayMicroseconds(2);
+  digitalWrite(trigPin, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(trigPin, LOW);
 
-   digitalWrite(trigPin, HIGH);
-   delayMicroseconds(10);
-   digitalWrite(trigPin, LOW);
+  duration = pulseIn(echoPin, HIGH, 30000);
+  distance = duration * 0.034 / 2;
 
-   duration = pulseIn(echoPin, HIGH);
+  Serial.print("Distance: ");
+  Serial.print(distance);
+  Serial.print(" cm | Minutes left: ");
+  Serial.println(timeLeft);
 
-   distance = duration * 0.034 / 2;
+  // Subtract 1 minute every 60,000 milliseconds
+  unsigned long currentMillis = millis();
+  if (currentMillis - previousMinuteMillis >= oneMinute) {
+    previousMinuteMillis += oneMinute;
 
-   Serial.print("Distance: ");
-   Serial.println(distance);
-   delayMicroseconds(100);
+    if (timeLeft > 0) {
+      timeLeft -= 1;
+    }
+  }
 
-   while (time != 0){
+  // When countdown reaches 0, sound alarm 
+  if (timeLeft == 0) {
+    if (distance > 0 && distance < 30) {
+      noTone(buzzPin);
+      timeLeft = 1440; // Reset 24-hour timer for tomorrow
+      Serial.println("Alarm dismissed! Resetting to 1440 minutes.");
+    } else {
+      tone(buzzPin, 2000, 500); 
+      delay(600);
+    }
+  }
 
-    time -= 1;
-
-   }
-
-   if (distance > 1000 && time > ) {
-
-      tone(buzzPin, 2000, 1000);
-      delay(1000);
-
-   }
-   // put your main code here, to run repeatedly:
-
+  delay(60); 
 }
