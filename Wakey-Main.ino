@@ -4,45 +4,71 @@ int distance;
 const int buzzPin = 7;
 const int trigPin = 11;
 const int echoPin = 9;
-int time = 1440;
+
+// Set current time right before uploading 
+int currentHour = 22;
+int currentMinute = 30;
+
+// In-bed distance threshold 
+const int inBedThreshold = 80;
+
+unsigned long previousMinuteMillis = 0;
+const unsigned long oneMinute = 60000UL;
 
 void setup() {
-
-  //This is output becuz the r3 sends the signal to the US sensor
-  pinMode(trigPin, OUTPUT);
-  //This is input because the r3 recieves data from the US sensor
-  pinMode(echoPin, INPUT);
+  pinMode(trigPin, OUTPUT); 
+  pinMode(echoPin, INPUT);  
+  pinMode(buzzPin, OUTPUT);
   Serial.begin(115200);
 }
 
 void loop() {
-   digitalWrite(trigPin, LOW);
-   delayMicroseconds(2);
+  // Measure ultrasonic distance
+  digitalWrite(trigPin, LOW);
+  delayMicroseconds(2);
+  digitalWrite(trigPin, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(trigPin, LOW);
 
-   digitalWrite(trigPin, HIGH);
-   delayMicroseconds(10);
-   digitalWrite(trigPin, LOW);
+  duration = pulseIn(echoPin, HIGH, 30000);
+  distance = duration * 0.034 / 2;
 
-   duration = pulseIn(echoPin, HIGH);
+  // Advance clock every 60 seconds
+  unsigned long currentMillis = millis();
+  if (currentMillis - previousMinuteMillis >= oneMinute) {
+    previousMinuteMillis += oneMinute;
+    currentMinute++;
 
-   distance = duration * 0.034 / 2;
+    if (currentMinute >= 60) {
+      currentMinute = 0;
+      currentHour++;
+      if (currentHour >= 24) {
+        currentHour = 0;
+      }
+    }
+  }
 
-   Serial.print("Distance: ");
-   Serial.println(distance);
-   delayMicroseconds(100);
+  // Serial Monitor output
+  Serial.print("Time: ");
+  Serial.print(currentHour);
+  Serial.print(":");
+  if (currentMinute < 10) Serial.print("0");
+  Serial.print(currentMinute);
+  Serial.print(" | Distance: ");
+  Serial.print(distance);
+  Serial.println(" cm");
 
-   while (time != 0){
+  // Check alarm window (5:45 - 5:55) and presence in bed
+  if (currentHour == 5 && currentMinute >= 45 && currentMinute < 55) {
+    if (distance > 0 && distance < inBedThreshold) {
+      tone(buzzPin, 2000, 500);
+      delay(600);
+    } else {
+      noTone(buzzPin);
+    }
+  } else {
+    noTone(buzzPin);
+  }
 
-    time -= 1;
-
-   }
-
-   if (distance > 1000 && time > ) {
-
-      tone(buzzPin, 2000, 1000);
-      delay(1000);
-
-   }
-   // put your main code here, to run repeatedly:
-
+  delay(60); 
 }
