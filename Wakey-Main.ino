@@ -5,12 +5,16 @@ const int buzzPin = 7;
 const int trigPin = 11;
 const int echoPin = 9;
 
-// Set current time right before uploading 
-int currentHour = 22;
-int currentMinute = 30;
+// Set the current time in miltary time when plugging the alarm in:
+int currentHour = 23;   
+int currentMinute = 0;  
 
-// In-bed distance threshold 
-const int inBedThreshold = 80;
+// Set the bedtime alarm window:
+const int alarmStartHour = 5;   // Example: 23 = 11:00 PM
+const int alarmEndHour = 6;      // Example: 7 = 7:00 AM
+
+// Sensor detection distance threshold in centimeters:
+const int inBedThreshold = 100; 
 
 unsigned long previousMinuteMillis = 0;
 const unsigned long oneMinute = 60000UL;
@@ -23,7 +27,6 @@ void setup() {
 }
 
 void loop() {
-  // Measure ultrasonic distance
   digitalWrite(trigPin, LOW);
   delayMicroseconds(2);
   digitalWrite(trigPin, HIGH);
@@ -33,7 +36,7 @@ void loop() {
   duration = pulseIn(echoPin, HIGH, 30000);
   distance = duration * 0.034 / 2;
 
-  // Advance clock every 60 seconds
+  // Keep track of time
   unsigned long currentMillis = millis();
   if (currentMillis - previousMinuteMillis >= oneMinute) {
     previousMinuteMillis += oneMinute;
@@ -48,7 +51,7 @@ void loop() {
     }
   }
 
-  // Serial Monitor output
+  // Print status to Serial Monitor
   Serial.print("Time: ");
   Serial.print(currentHour);
   Serial.print(":");
@@ -58,8 +61,22 @@ void loop() {
   Serial.print(distance);
   Serial.println(" cm");
 
-  // Check alarm window (5:45 - 5:55) and presence in bed
-  if (currentHour == 5 && currentMinute >= 45 && currentMinute < 55) {
+  // Check if current time is within the overnight alarm window
+  bool isAlarmTime = false;
+  if (alarmStartHour > alarmEndHour) {
+    // Overnight window 
+    if (currentHour >= alarmStartHour || currentHour < alarmEndHour) {
+      isAlarmTime = true;
+    }
+  } else {
+    // Same-day window 
+    if (currentHour >= alarmStartHour && currentHour < alarmEndHour) {
+      isAlarmTime = true;
+    }
+  }
+
+  // Sound buzzer if within alarm hours and detected in bed
+  if (isAlarmTime) {
     if (distance > 0 && distance < inBedThreshold) {
       tone(buzzPin, 2000, 500);
       delay(600);
